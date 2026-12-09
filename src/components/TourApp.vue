@@ -247,7 +247,7 @@ import { EDITOR_MAX, EDITOR_MIN, EDITOR_PLAN_MIN, PANORAMA_HEIGHT_MIN, stored, u
 import { useCaptureTimes } from '../composables/useCaptureTimes.js'
 import { useMarkerEditing } from '../composables/useMarkerEditing.js'
 import { withCaptureTimes } from '../captureTimes.js'
-import { Cancelled, choosePlan } from '../create.js'
+import { Cancelled, choosePlan, copyPlanIntoFolder } from '../create.js'
 import { ConflictError, getEtag, listFolder, locate, moveFile, readStart, readText, urlFor, writeText } from '../dav.js'
 import { exifDate, exifGps } from '../exif.js'
 import { classifyFolder, newerPlan, pngNameFor } from '../folder.js'
@@ -269,6 +269,7 @@ import {
 	hasCameraName,
 	osmUrl,
 	parseTour,
+	planLeavesFolder,
 	resolvePath,
 	serializeTour,
 	sphereCorrection,
@@ -344,7 +345,15 @@ async function setPlan(plan, fresh = false) {
 async function load() {
 	const { text, etag: tag } = await readText(props.node.encodedSource)
 	const next = parseTour(text)
-	await setPlan(next.plan)
+	try {
+		await setPlan(next.plan)
+	} catch (e) {
+		// a plan above the shared folder is out of reach; the raw error would not tell the guest why
+		if (shared && planLeavesFolder(next.plan)) {
+			throw new TourError(t('The floor plan lies outside the shared folder, so it cannot be shown here. Please tell the sender.'))
+		}
+		throw e
+	}
 	etag.value = tag
 	tour.value = next
 	picked.clear()
@@ -751,7 +760,9 @@ async function loadImages() {
 			.map(e => ({ path: e.name, fileid: e.fileid, mtime: e.mtime }))
 			.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }))
 		const newer = newerPlan(folderEntries, tour.value.plan)
-		if (newer) {
+		if (canEdit && planLeavesFolder(tour.value.plan)) {
+			setStatus('info', t('The floor plan {file} lies outside this folder. A share link of the folder cannot show it.', { file: tour.value.plan }), t('Copy into folder'), copyPlan)
+		} else if (newer) {
 			setStatus('info', t('There is a newer floor plan in the folder: {file}', { file: newer }), t('Use it'), () => switchPlan(newer))
 		}
 		loadRooms()
@@ -774,6 +785,21 @@ async function switchPlan(file = null) {
 		if (!(e instanceof Cancelled)) {
 			setStatus('error', t('The floor plan could not be changed: {error}', { error: errorText(e) }))
 		}
+	}
+}
+
+/** A plan above the folder is copied next to the walkthrough, so the folder is complete. */
+async function copyPlan() {
+	try {
+		const plan = await copyPlanIntoFolder(folder, folderEntries, tour.value.plan)
+		await setPlan(plan, true)
+		tour.value.plan = plan
+		folderEntries = await listFolder(folderUrl)
+		loadRooms()
+		changed()
+		setStatus('success', t('Floor plan copied into the folder – not saved yet.'))
+	} catch (e) {
+		setStatus('error', t('The floor plan could not be copied: {error}', { error: errorText(e) }))
 	}
 }
 

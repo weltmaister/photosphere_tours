@@ -232,6 +232,28 @@ export function resolvePath(dir, relative) {
 	return '/' + parts.join('/')
 }
 
+/**
+ * Whether a path relative to the walkthrough folder climbs above that folder.
+ * Such a file is not part of the folder: a share link of the folder cannot
+ * reach it.
+ *
+ * @param {string} relative path relative to the folder
+ * @return {boolean}
+ */
+export function planLeavesFolder(relative) {
+	let depth = 0
+	for (const part of relative.split('/')) {
+		if (part === '' || part === '.') {
+			continue
+		}
+		depth += part === '..' ? -1 : 1
+		if (depth < 0) {
+			return true
+		}
+	}
+	return false
+}
+
 /** Distinct capture days (YYYY-MM-DD), oldest first. */
 export function captureDays(tour) {
 	const days = new Set()

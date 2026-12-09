@@ -3,6 +3,19 @@
 Alle wichtigen Änderungen dieser App stehen in dieser Datei.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 0.6.3 – 2026-12-09
+
+### Behoben
+- **Freigabelinks:** Ein Rundgang, dessen Grundriss oberhalb seines Ordners liegt
+  (`plan` wie `../Plaene/EG.png`), ließ sich über einen Freigabelink des Ordners nicht
+  öffnen. Gäste sehen jetzt, dass der Grundriss außerhalb der Freigabe liegt, statt
+  einer technischen Meldung.
+
+### Neu
+- **Editor:** Liegt der Grundriss oberhalb des Rundgang-Ordners, bietet ein Hinweis
+  **In den Ordner kopieren** an. Die Datei wird kopiert (nichts wird überschrieben) und
+  der Eintrag `plan` angepasst. So ist der Ordner vollständig und lässt sich direkt teilen.
+
 ## 0.6.2 – 2026-11-11
 
 ### Sicherheit

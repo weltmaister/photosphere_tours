@@ -101,7 +101,9 @@ in the panorama as icons (camera with a photo, speech bubble without).
 - A later capture of the same place is one more entry in `captures`: in the editor,
   pick the image and click on the spot. The visits at the bottom are simply the days
   that have captures – nothing else to keep.
-- `plan` and `file` are relative to the folder of the JSON file.
+- `plan` and `file` are relative to the folder of the JSON file. Keep them inside that
+  folder: a share link of the folder cannot reach a plan above it (`../…`). The editor
+  offers to copy such a plan into the folder.
 - `x`/`y` are normalised plan coordinates (0–1, origin top left).
 - `yaw` (degrees) is the raw panorama direction that looks towards the top of the
   plan – per capture, since the camera is turned differently for every shot. It is set

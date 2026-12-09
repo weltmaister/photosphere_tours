@@ -14,6 +14,7 @@ import {
 	emptyTour,
 	hasCameraName,
 	parseTour,
+	planLeavesFolder,
 	rawYaw,
 	renamedFile,
 	resolvePath,
@@ -108,6 +109,21 @@ describe('resolvePath', () => {
 
 	it('refuses to climb above the root', () => {
 		expect(() => resolvePath('/a', '../../x.png')).toThrow(TourError)
+	})
+})
+
+describe('planLeavesFolder', () => {
+	it('is false for a plan in the folder or below it', () => {
+		expect(planLeavesFolder('EG.png')).toBe(false)
+		expect(planLeavesFolder('./EG.png')).toBe(false)
+		expect(planLeavesFolder('Plaene/EG.png')).toBe(false)
+		expect(planLeavesFolder('a/../EG.png')).toBe(false)
+	})
+
+	it('is true as soon as the path climbs above the folder', () => {
+		expect(planLeavesFolder('../Grundrisse/EG.png')).toBe(true)
+		expect(planLeavesFolder('a/../../EG.png')).toBe(true)
+		expect(planLeavesFolder('../../EG.png')).toBe(true)
 	})
 })
 

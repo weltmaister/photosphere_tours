@@ -16,7 +16,7 @@ import { copyFile, ensureFolder, getFileId, listFolder, urlFor, writeBlob, write
 import { classifyFolder, freePhotoName, freePlanName, pngNameFor } from './folder.js'
 import { PHOTO_FOLDER } from './markers.js'
 import { t } from './l10n.js'
-import { TOUR_FILENAME, emptyTour, serializeTour } from './tour.js'
+import { TOUR_FILENAME, emptyTour, resolvePath, serializeTour } from './tour.js'
 
 const PLAN_MIMES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
 
@@ -79,6 +79,19 @@ async function copyIntoFolder(folder, entries, absolute) {
 		names.push(name)
 	}
 	throw new Error(t('There is no free file name for the floor plan in this folder.'))
+}
+
+/**
+ * Copy the floor plan a walkthrough points to (e.g. `../Grundrisse/EG.png`)
+ * into the walkthrough's folder, overwriting nothing; returns the new name.
+ *
+ * @param {object} folder Files node or { source, path, root, owner } of the folder
+ * @param {Array} entries listFolder() of the folder
+ * @param {string} plan the walkthrough's `plan`, relative to the folder
+ * @return {Promise<string>}
+ */
+export function copyPlanIntoFolder(folder, entries, plan) {
+	return copyIntoFolder(folder, entries, resolvePath(folderBase(folder).dir || '/', plan))
 }
 
 /**

@@ -107,6 +107,10 @@ Die Auswahl einer bestimmten Aufnahme sitzt nicht mehr in der Fußleiste. Sie st
 | Bild fehlt | Das Bild konnte nicht geladen werden. | = | The image could not be loaded. |
 | Öffnen fehlgeschlagen | Der Rundgang lässt sich nicht öffnen: {details} | = | The walkthrough cannot be opened: {details} |
 | Grundriss fehlt | Der Grundriss {file} wurde nicht gefunden. Prüf den Eintrag „plan“ in {tour}. | … Prüfen Sie … | The floor plan {file} was not found. Check the "plan" entry in {tour}. |
+| Grundriss außerhalb der Freigabe (Gast) | Der Grundriss liegt außerhalb des freigegebenen Ordners und kann hier nicht angezeigt werden. Bitte informier den Absender. | … Bitte informieren Sie den Absender. | The floor plan lies outside the shared folder, so it cannot be shown here. Please tell the sender. |
+| Grundriss außerhalb des Ordners (Editor) | Der Grundriss {file} liegt außerhalb dieses Ordners. Ein Freigabelink des Ordners kann ihn nicht anzeigen. [In den Ordner kopieren] | = | The floor plan {file} lies outside this folder. A share link of the folder cannot show it. [Copy into folder] |
+| Nach dem Kopieren | Grundriss in den Ordner kopiert – noch nicht gespeichert. | = | Floor plan copied into the folder – not saved yet. |
+| Kopieren fehlgeschlagen | Der Grundriss konnte nicht kopiert werden: {error} | = | The floor plan could not be copied: {error} |
 | Leer, nur lesend | In diesem Rundgang ist noch kein Standort platziert. | = | No spots have been placed in this walkthrough yet. |
 | Zwei Finger | Mit zwei Fingern bewegen | = | Use two fingers to move |
 | Strg + Scrollen | Zum Zoomen Strg gedrückt halten und scrollen | = | Hold Ctrl and scroll to zoom |

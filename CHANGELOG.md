@@ -3,6 +3,18 @@
 All notable changes to this app are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.3 – 2026-12-09
+
+### Fixed
+- **Share links:** a walkthrough whose floor plan lies above its folder (`plan` such as
+  `../Plans/EG.png`) could not be opened from a share link of the folder. Guests now see
+  that the plan is outside the shared folder instead of a technical message.
+
+### Added
+- **Editor:** when the floor plan lies above the walkthrough's folder, a note offers
+  **Copy into folder**. The file is copied (nothing is overwritten) and the `plan` entry
+  is updated, so the folder is complete and can be shared as it is.
+
 ## 0.6.2 – 2026-11-11
 
 ### Security
