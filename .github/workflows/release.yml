@@ -1,0 +1,146 @@
+name: Release
+
+# One click in GitHub (Actions → Release → Run workflow). The workflow
+#  1. raises the version and writes the changelog entry on a branch,
+#  2. opens a pull request and merges it once the checks are green
+#     (master only takes changes through checks),
+#  3. publishes the GitHub release and uploads the app to the Nextcloud app store
+#     (build_release.yml does the build and the upload).
+# Run it from master. "Dry run" prepares and tests everything and stops there.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version step
+        type: choice
+        options: [patch, minor]
+        default: patch
+      kind:
+        description: Kind of change
+        type: choice
+        options: [Security, Fixed, Added, Changed]
+        default: Security
+      notes_en:
+        description: Changelog entry, English (one sentence)
+        type: string
+        required: true
+      notes_de:
+        description: Änderungseintrag, Deutsch (ein Satz)
+        type: string
+        required: true
+      dry_run:
+        description: Dry run (prepare and test, do not publish)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency: release
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/master'
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      pr: ${{ steps.pr.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Raise the version and write the changelog
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          KIND: ${{ inputs.kind }}
+          NOTES_EN: ${{ inputs.notes_en }}
+          NOTES_DE: ${{ inputs.notes_de }}
+        run: |
+          version=$(node tools/release-prepare.mjs "$BUMP" "$KIND" "$NOTES_EN" "$NOTES_DE")
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          git --no-pager diff --stat
+
+      - name: Test and build
+        run: npm ci && npm test && npm run build
+
+      - name: Open the release pull request
+        id: pr
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          KIND: ${{ inputs.kind }}
+          NOTES_EN: ${{ inputs.notes_en }}
+        run: |
+          branch="release/$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add package.json package-lock.json appinfo/info.xml CHANGELOG.md CHANGELOG.de.md
+          git commit -m "Release ${TAG#v}"
+          git push origin "$branch"
+          url=$(gh pr create --base master --head "$branch" --title "Release ${TAG#v}" --body "$KIND: $NOTES_EN")
+          number=${url##*/}
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          # a pull request made with the workflow token starts no checks itself: start the
+          # two the ruleset requires on the branch, they report on the pull request's commit
+          gh workflow run build.yml --ref "$branch"
+          gh workflow run lint.yml --ref "$branch"
+          gh pr merge "$number" --auto --squash --delete-branch
+
+  tag:
+    needs: prepare
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Wait until the pull request is merged
+        id: merged
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.prepare.outputs.pr }}
+        run: |
+          for i in $(seq 1 90); do
+            state=$(gh pr view "$PR" --json state --jq .state)
+            if [ "$state" = MERGED ]; then
+              echo "sha=$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$state" = CLOSED ]; then
+              echo "::error::Pull request #$PR was closed without merging"
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::Pull request #$PR was not merged within 30 minutes (checks failed or still running?)"
+          exit 1
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ steps.merged.outputs.sha }}
+          KIND: ${{ inputs.kind }}
+          NOTES_EN: ${{ inputs.notes_en }}
+        run: |
+          printf '\n### %s\n- %s\n' "$KIND" "$NOTES_EN" > notes.md
+          gh release create "$TAG" --target "$SHA" --title "${TAG#v}" --notes-file notes.md
+
+  publish:
+    needs: [prepare, tag]
+    if: ${{ !inputs.dry_run }}
+    uses: ./.github/workflows/build_release.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}

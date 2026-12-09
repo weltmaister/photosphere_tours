@@ -3,6 +3,18 @@ name: Build and publish app release
 on:
   release:
       types: [published]
+  # called by release.yml: a release made by a workflow does not start this one itself
+  workflow_call:
+    inputs:
+      tag:
+        description: Tag of the release to build and publish
+        type: string
+        required: true
+    secrets:
+      APPSTORE_TOKEN:
+        required: true
+      APP_PRIVATE_KEY:
+        required: true
 
 env:
   APP_NAME: photosphere_tours
@@ -19,6 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ${{ env.APP_NAME }}
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Read package.json node and npm engines version
         uses: skjnldsv/read-package-engines-version-actions@06d6db44aa62f4609ba070f556ec24bc99fb85cb # v4
@@ -49,7 +62,7 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: ${{ env.APP_NAME }}/build/artifacts/appstore/${{ env.APP_NAME }}.tar.gz
           asset_name: ${{ env.APP_NAME }}.tar.gz
-          tag: ${{ github.ref }}
+          tag: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
           overwrite: true
           
       - name: Upload app to Nextcloud appstore
@@ -61,4 +74,4 @@ jobs:
           appstore_token: ${{ secrets.APPSTORE_TOKEN }}
           download_url: ${{ steps.attach_to_release.outputs.browser_download_url }}
           app_private_key: ${{ secrets.APP_PRIVATE_KEY }}
-          nightly: ${{ github.event.release.prerelease }}
+          nightly: ${{ github.event.release.prerelease || false }}
