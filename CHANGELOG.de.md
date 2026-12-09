@@ -3,6 +3,14 @@
 Alle wichtigen Änderungen dieser App stehen in dieser Datei.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 0.6.4 – 2026-12-09
+
+### Sicherheit
+- **Abhängigkeiten:** DOMPurify 3.5.1 (schließt eine schwere Umgehung des Bereinigers
+  für Vorlagen-Ausdrücke in den Nextcloud-Komponenten), fast-xml-parser 5.12.1 und
+  aktualisierte Build-Werkzeuge (terser, minimatch). `npm audit` meldet keine bekannten
+  Schwachstellen.
+
 ## 0.6.3 – 2026-12-09
 
 ### Behoben
